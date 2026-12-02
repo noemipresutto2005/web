@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Una papera ti guarda</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      background: #101b2c;
+      color: #fff8e9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 43%, #314866 0%, #1b2b42 43%, #101827 100%);
+    }
+
+    .scene {
+      position: relative;
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      isolation: isolate;
+    }
+
+    .scene::before {
+      position: absolute;
+      z-index: -1;
+      width: min(74vw, 680px);
+      aspect-ratio: 1;
+      border: 1px solid rgb(255 255 255 / 8%);
+      border-radius: 50%;
+      box-shadow: 0 0 0 42px rgb(255 255 255 / 2%), 0 0 90px rgb(81 170 190 / 10%);
+      content: "";
+    }
+
+    .heading {
+      position: absolute;
+      top: clamp(28px, 7vh, 68px);
+      z-index: 1;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #8ed4d3;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: -.04em;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: clamp(25px, 6vh, 52px);
+      margin: 0;
+      color: #b4c1d0;
+      font-size: 14px;
+      letter-spacing: .03em;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hint span { color: #f5bb55; }
+
+    canvas {
+      display: block;
+      width: min(100vw, 850px);
+      height: min(76vh, 680px);
+      outline: none;
+      touch-action: none;
+    }
+
+    .error {
+      display: none;
+      position: absolute;
+      bottom: 20px;
+      padding: 10px 14px;
+      color: #ffd1c9;
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <header class="heading">
+      <p class="eyebrow">Un piccolo incontro</p>
+      <h1>Occhi su di te.</h1>
+    </header>
+    <canvas id="duck" aria-label="Testa tridimensionale di una papera che segue il puntatore"></canvas>
+    <p class="hint">Muovi il mouse. <span>Lei ti sta guardando.</span></p>
+    <p class="error" id="error">Per mostrare la papera serve una connessione a Internet.</p>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (() => {
+      const canvas = document.querySelector("#duck");
+      const error = document.querySelector("#error");
+      if (!window.THREE) {
+        error.style.display = "block";
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+      camera.position.set(0, 0, 8);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000000, 0);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.72;
+
+      scene.add(new THREE.HemisphereLight(0xfff3d4, 0x293d5a, 0.8));
+      const keyLight = new THREE.DirectionalLight(0xfff4d8, 1.1);
+      keyLight.position.set(-3, 4, 6);
+      scene.add(keyLight);
+      const rimLight = new THREE.PointLight(0x73d3d2, 5, 12);
+      rimLight.position.set(3, 1, -2);
+      scene.add(rimLight);
+
+      const duck = new THREE.Group();
+      scene.add(duck);
+
+      const yellow = new THREE.MeshStandardMaterial({ color: 0xf6c84f, roughness: 0.43 });
+      const lightYellow = new THREE.MeshStandardMaterial({ color: 0xffdc70, roughness: 0.48 });
+      const orange = new THREE.MeshStandardMaterial({ color: 0xf28a35, roughness: 0.36 });
+      const darkOrange = new THREE.MeshStandardMaterial({ color: 0xd96828, roughness: 0.42 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xfffdf5, roughness: 0.25 });
+      const black = new THREE.MeshStandardMaterial({ color: 0x17202b, roughness: 0.18 });
+
+      function makePart(geometry, material, position, scale) {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(position[0], position[1], position[2]);
+        mesh.scale.set(scale[0], scale[1], scale[2]);
+        duck.add(mesh);
+        return mesh;
+      }
+
+      const head = makePart(new THREE.SphereGeometry(1, 64, 48), yellow, [0, 0, 0], [1.3, 1.32, 1.18]);
+      const upperBill = makePart(new THREE.SphereGeometry(1, 48, 32), orange, [0, -0.2, 1.02], [0.73, 0.25, 0.43]);
+      const lowerBill = makePart(new THREE.SphereGeometry(1, 48, 32), darkOrange, [0, -0.43, 1.02], [0.57, 0.11, 0.34]);
+
+      const eyes = [];
+      [-1, 1].forEach((side) => {
+        makePart(new THREE.SphereGeometry(1, 40, 32), white, [side * 0.45, 0.4, 0.84], [0.29, 0.35, 0.2]);
+        const pupil = makePart(new THREE.SphereGeometry(1, 32, 24), black, [side * 0.45, 0.4, 1.015], [0.13, 0.17, 0.075]);
+        const glint = makePart(new THREE.SphereGeometry(1, 20, 16), white, [side * 0.45 - 0.04, 0.47, 1.08], [0.04, 0.05, 0.02]);
+        eyes.push({ side, pupil, glint });
+      });
+
+      const feather1 = makePart(new THREE.SphereGeometry(1, 32, 24), lightYellow, [-0.28, 1.16, 0.12], [0.18, 0.39, 0.16]);
+      feather1.rotation.z = -0.48;
+      const feather2 = makePart(new THREE.SphereGeometry(1, 32, 24), yellow, [0.02, 1.23, 0.1], [0.17, 0.42, 0.15]);
+      feather2.rotation.z = -0.12;
+      const feather3 = makePart(new THREE.SphereGeometry(1, 32, 24), lightYellow, [0.3, 1.15, 0.08], [0.16, 0.34, 0.14]);
+      feather3.rotation.z = 0.33;
+
+      const parts = [head, upperBill, lowerBill, ...eyes.flatMap((eye) => [eye.pupil, eye.glint]), feather1, feather2, feather3];
+      const originalScales = parts.map((part) => part.scale.clone());
+      parts.forEach((part) => part.scale.setScalar(0.001));
+
+      const pointer = new THREE.Vector2(0, 0);
+      const target = new THREE.Vector2(0, 0);
+      canvas.addEventListener("pointermove", (event) => {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+      });
+      canvas.addEventListener("pointerleave", () => {
+        pointer.set(0, 0);
+      });
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(1, rect.width);
+        const height = Math.max(1, rect.height);
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.position.z = width < 500 ? 9 : 8;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      const start = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const elapsed = (now - start) / 1000;
+
+        parts.forEach((part, index) => {
+          const progress = THREE.MathUtils.clamp((elapsed - index * 0.075) / 0.55, 0, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          part.scale.copy(originalScales[index]).multiplyScalar(eased);
+        });
+
+        target.x += (pointer.x - target.x) * 0.075;
+        target.y += (pointer.y - target.y) * 0.075;
+        duck.rotation.y += ((target.x * 0.22) - duck.rotation.y) * 0.035;
+        duck.rotation.x += ((-target.y * 0.12) - duck.rotation.x) * 0.035;
+        duck.position.y = Math.sin(elapsed * 1.2) * 0.045;
+
+        eyes.forEach(({ side, pupil, glint }) => {
+          const gazeLength = Math.hypot(target.x, target.y);
+          const gazeScale = gazeLength > 1 ? 1 / gazeLength : 1;
+          const gazeX = target.x * 0.135 * gazeScale;
+          const gazeY = target.y * 0.155 * gazeScale;
+          pupil.position.x = side * 0.45 + gazeX;
+          pupil.position.y = 0.4 + gazeY;
+          glint.position.x = pupil.position.x - 0.04;
+          glint.position.y = pupil.position.y + 0.07;
+        });
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
